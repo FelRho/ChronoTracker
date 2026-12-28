@@ -7,3 +7,10 @@
 - No API keys, credentials, or personal data anywhere in the repo or ZIP.
 - Add short comments explaining non-obvious domain logic (e.g., lug-width matching, drift math).
 - Verification (run in `frontend/`): `npm run typecheck`, `npm run lint`, and `npm run build`.
+- Database migrations (run in `frontend/`, schema in `src/db/schema.ts`, output in `supabase/migrations/`):
+  - Generate: `npx drizzle-kit generate`
+  - First-time link: `npx supabase link --project-ref <project-ref>`
+  - Dry-run on linked Supabase project: `npx supabase db push --linked --dry-run`
+  - Apply to linked Supabase project: `npx supabase db push --linked`
+  - Always pass `--linked` and run from `frontend/` (where `supabase/.temp/` lives); omitting `--linked` targets `localhost`.
+- Drizzle schema conventions: use `uuid().defaultRandom()` PKs, `pgEnum` for standardized categories, Drizzle `relations(...)` for `db.query.*`, and `authUsers` from `drizzle-orm/supabase` when referencing `auth.users(id)` so `drizzle-kit` does not try to manage it.

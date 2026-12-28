@@ -2,6 +2,32 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Database Migrations (Drizzle + Supabase)
+
+The database schema is defined in `src/db/schema.ts` (configured via `drizzle.config.ts`), and generated SQL migrations are stored in `supabase/migrations/`.
+
+Run all commands below from the `frontend/` directory:
+
+1. **Edit the schema** in `src/db/schema.ts`.
+2. **Generate a migration file:**
+   ```powershell
+   npx drizzle-kit generate
+   ```
+3. **Link your remote Supabase project** (first time only):
+   ```powershell
+   npx supabase link --project-ref <your-project-ref>
+   ```
+4. **Preview the migration on the linked remote database:**
+   ```powershell
+   npx supabase db push --linked --dry-run
+   ```
+5. **Apply the migration to the linked remote database:**
+   ```powershell
+   npx supabase db push --linked
+   ```
+
+> **Note:** Always pass `--linked` when pushing to your remote Supabase project. Without `--linked`, `supabase db push` tries to connect to a local database on `localhost`.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
