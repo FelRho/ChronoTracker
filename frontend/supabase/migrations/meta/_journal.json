@@ -8,6 +8,20 @@
       "when": 1798465527368,
       "tag": "0000_absurd_iron_fist",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798557542525,
+      "tag": "0001_use_media_blob_ids",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798557885646,
+      "tag": "0002_create_storage_buckets",
+      "breakpoints": true
     }
   ]
 }

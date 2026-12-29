@@ -4,7 +4,6 @@ import {
   date,
   index,
   integer,
-  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -71,16 +70,6 @@ export const wishlistPriorityEnum = pgEnum('wishlist_priority', [
 ]);
 
 // ============================================================================
-// Shared JSON Types
-// ============================================================================
-
-export interface WatchImage {
-  url: string;
-  caption?: string;
-  isPrimary?: boolean;
-}
-
-// ============================================================================
 // Tables
 // ============================================================================
 
@@ -91,7 +80,8 @@ export const users = pgTable('users', {
     .references(() => authUsers.id, { onDelete: 'cascade' }),
   username: text('username').notNull().unique(),
   displayName: text('display_name'),
-  avatarUrl: text('avatar_url'),
+  // UUID key for the user's avatar object in Supabase Storage (resolved at runtime, not a hardcoded URL).
+  avatarBlobId: uuid('avatar_blob_id'),
   preferredCurrency: text('preferred_currency').notNull().default('EUR'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true })
@@ -119,7 +109,8 @@ export const straps = pgTable(
     quickRelease: boolean('quick_release').notNull().default(false),
     purchaseDate: date('purchase_date'),
     purchasePrice: numeric('purchase_price', { precision: 12, scale: 2 }),
-    imageUrl: text('image_url'),
+    // UUID key for the strap's image object in Supabase Storage.
+    imageBlobId: uuid('image_blob_id'),
     notes: text('notes'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
@@ -187,9 +178,6 @@ export const watches = pgTable(
     boxAndPapers: boolean('box_and_papers').notNull().default(false),
     notes: text('notes'),
 
-    // Media
-    images: jsonb('images').$type<WatchImage[]>().notNull().default([]),
-
     // Timestamps
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
@@ -203,6 +191,27 @@ export const watches = pgTable(
     index('watches_user_status_idx').on(table.userId, table.status),
     index('watches_current_strap_id_idx').on(table.currentStrapId),
     index('watches_lug_width_mm_idx').on(table.lugWidthMm),
+  ],
+);
+
+export const watchImages = pgTable(
+  'watch_images',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    watchId: uuid('watch_id')
+      .notNull()
+      .references(() => watches.id, { onDelete: 'cascade' }),
+    // UUID key for the image object in Supabase Storage (resolved at runtime, not a hardcoded URL).
+    blobId: uuid('blob_id').notNull(),
+    caption: text('caption'),
+    isPrimary: boolean('is_primary').notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('watch_images_watch_id_idx').on(table.watchId),
+    index('watch_images_watch_sort_idx').on(table.watchId, table.sortOrder),
+    index('watch_images_blob_id_idx').on(table.blobId),
   ],
 );
 
@@ -291,6 +300,14 @@ export const watchesRelations = relations(watches, ({ one, many }) => ({
   }),
   wearLogs: many(wearLogs),
   services: many(watchServices),
+  images: many(watchImages),
+}));
+
+export const watchImagesRelations = relations(watchImages, ({ one }) => ({
+  watch: one(watches, {
+    fields: [watchImages.watchId],
+    references: [watches.id],
+  }),
 }));
 
 export const wearLogsRelations = relations(wearLogs, ({ one }) => ({
